@@ -4,12 +4,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NextGen AI - Your Intelligence, Your Future</title>
+<title>NextGen AI</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
 :root {
   --bg: #080811;
-  --panel: #10101e;
+  --panel: #11111f;
   --purple: #9147ff;
   --blue: #398cff;
   --text: #f5f3ff;
@@ -25,7 +26,11 @@ body {
   font-family: Arial, sans-serif;
 }
 
-button, textarea, select { font: inherit; }
+button, textarea, input, select {
+  font: inherit;
+}
+
+button { cursor: pointer; }
 
 .app {
   display: flex;
@@ -50,18 +55,22 @@ button, textarea, select { font: inherit; }
   background-clip: text;
 }
 
-.new-chat, .nav-btn {
+.nav-btn, .new-chat, .secondary {
   border: 1px solid #302943;
   color: white;
   background: #171525;
   padding: 13px;
   border-radius: 10px;
-  cursor: pointer;
   text-align: left;
   margin-bottom: 12px;
 }
 
-.new-chat:hover, .nav-btn:hover {
+.nav-btn {
+  border: 0;
+  background: transparent;
+}
+
+.nav-btn:hover, .new-chat:hover {
   background: #28203d;
 }
 
@@ -71,16 +80,14 @@ button, textarea, select { font: inherit; }
   margin: 28px 8px 12px;
 }
 
-.nav-btn {
-  border: 0;
-  background: transparent;
-}
-
 .profile {
   margin-top: auto;
   padding: 15px 8px;
   border-top: 1px solid #292638;
   color: #ccc;
+  display: grid;
+  gap: 9px;
+  overflow-wrap: anywhere;
 }
 
 .main {
@@ -98,8 +105,6 @@ button, textarea, select { font: inherit; }
   gap: 12px;
 }
 
-.topbar strong { font-size: 16px; }
-
 .model-select {
   background: #171525;
   border: 1px solid #39304e;
@@ -107,11 +112,6 @@ button, textarea, select { font: inherit; }
   padding: 12px;
   border-radius: 9px;
   max-width: 190px;
-}
-
-.model-select option {
-  background: #171525;
-  color: white;
 }
 
 .content {
@@ -133,7 +133,7 @@ button, textarea, select { font: inherit; }
   background-clip: text;
 }
 
-.hero p {
+.hero p, .card p, .muted {
   color: var(--muted);
   line-height: 1.6;
 }
@@ -146,17 +146,15 @@ button, textarea, select { font: inherit; }
 }
 
 .card {
-  background: #11111f;
+  background: var(--panel);
   border: 1px solid #29263d;
   border-radius: 14px;
   padding: 19px;
   cursor: pointer;
-  transition: .2s;
 }
 
 .card:hover {
   border-color: var(--purple);
-  transform: translateY(-2px);
 }
 
 .card .emoji { font-size: 25px; }
@@ -168,7 +166,6 @@ button, textarea, select { font: inherit; }
 
 .card p {
   font-size: 13px;
-  color: var(--muted);
   margin: 0;
 }
 
@@ -183,7 +180,7 @@ button, textarea, select { font: inherit; }
   padding: 15px 18px;
   border-radius: 13px;
   line-height: 1.6;
-  max-width: 85%;
+  max-width: 90%;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -199,29 +196,39 @@ button, textarea, select { font: inherit; }
   border: 1px solid #29263d;
 }
 
-.composer {
+.message img {
+  display: block;
+  max-width: min(100%,340px);
+  max-height: 300px;
+  object-fit: contain;
+  border-radius: 10px;
+  margin-top: 8px;
+}
+
+.composer, .image-studio {
   background: #121220;
   border: 1px solid #39304e;
   border-radius: 16px;
   padding: 12px;
 }
 
-.composer textarea {
+.composer textarea, .image-studio textarea {
   width: 100%;
   resize: vertical;
   min-height: 65px;
   background: transparent;
-  border: none;
-  outline: none;
+  border: 0;
+  outline: 0;
   color: white;
   padding: 8px;
 }
 
-.composer-bottom {
+.composer-bottom, .image-actions {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 10px;
+  flex-wrap: wrap;
 }
 
 .composer small { color: var(--muted); }
@@ -232,14 +239,15 @@ button, textarea, select { font: inherit; }
   color: white;
   border-radius: 9px;
   padding: 11px 22px;
-  cursor: pointer;
 }
-
-.send:hover { opacity: .85; }
 
 .send:disabled {
   opacity: .5;
   cursor: not-allowed;
+}
+
+.secondary {
+  cursor: pointer;
 }
 
 .footer {
@@ -249,74 +257,89 @@ button, textarea, select { font: inherit; }
   margin: 18px 0;
 }
 
-/* AI Image Studio */
 .image-studio {
   display: none;
-  background: #11111f;
-  border: 1px solid #302943;
-  border-radius: 16px;
-  padding: 20px;
-  margin: 0 0 24px;
-}
-
-.image-studio h2 { margin: 0 0 8px; }
-
-.image-studio p {
-  color: var(--muted);
-  line-height: 1.5;
+  margin-bottom: 24px;
 }
 
 .image-studio textarea {
-  width: 100%;
   min-height: 110px;
-  resize: vertical;
-  padding: 13px;
-  border-radius: 10px;
   border: 1px solid #39304e;
+  border-radius: 10px;
   background: #090914;
-  color: white;
-  outline: none;
+  padding: 13px;
 }
 
-.image-actions {
+.preview {
+  display: none;
+  max-width: 100%;
+  max-height: 280px;
+  border-radius: 12px;
+  margin: 12px 0;
+}
+
+.status {
+  color: var(--muted);
+  white-space: pre-wrap;
+  margin-top: 10px;
+}
+
+.auth-screen {
+  position: fixed;
+  inset: 0;
+  background: #05050df5;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.auth-card {
+  width: min(430px,100%);
+  background: #11111f;
+  border: 1px solid #39304e;
+  border-radius: 18px;
+  padding: 24px;
+}
+
+.auth-card input {
+  display: block;
+  width: 100%;
+  padding: 13px;
+  margin: 12px 0;
+  background: #090914;
+  color: white;
+  border: 1px solid #39304e;
+  border-radius: 9px;
+}
+
+.auth-actions {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
-  align-items: center;
-  margin-top: 12px;
 }
 
-.image-result {
-  display: none;
-  margin-top: 18px;
-}
-
-.image-result img {
-  display: block;
-  width: 100%;
-  max-height: 620px;
-  object-fit: contain;
-  border-radius: 12px;
-  background: #090914;
-}
-
-.image-status {
+.auth-note {
   color: var(--muted);
-  margin-top: 12px;
-  white-space: pre-wrap;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
-.image-back {
+.hidden {
+  display: none !important;
+}
+
+.attach-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #cfc6e9;
+  background: #211a33;
   border: 1px solid #39304e;
-  color: white;
-  background: #171525;
-  border-radius: 9px;
-  padding: 10px 14px;
+  border-radius: 8px;
+  padding: 9px 12px;
   cursor: pointer;
-}
-
-.image-studio a.send {
-  display: inline-block;
 }
 
 @media(max-width:650px) {
@@ -355,25 +378,60 @@ button, textarea, select { font: inherit; }
   }
 
   .topbar { padding: 12px; }
-
   .content { padding: 30px 14px; }
-
-  .cards {
-    grid-template-columns: 1fr 1fr;
-    gap: 9px;
-  }
-
+  .cards { gap: 9px; }
   .card { padding: 13px; }
-
-  .message { max-width: 95%; }
+  .message { max-width: 96%; }
 }
 </style>
 </head>
 
 <body>
+
+<!-- LOGIN AND REGISTRATION -->
+
+<div class="auth-screen" id="authScreen">
+  <div class="auth-card">
+
+    <h2>Welcome to NextGen AI</h2>
+
+    <p class="auth-note">
+      Create an account or sign in to your personal AI workspace.
+    </p>
+
+    <input
+      id="authEmail"
+      type="email"
+      autocomplete="email"
+      placeholder="Email address"
+    >
+
+    <input
+      id="authPassword"
+      type="password"
+      autocomplete="current-password"
+      placeholder="Password (at least 6 characters)"
+    >
+
+    <div class="auth-actions">
+      <button class="send" onclick="signIn()">
+        Log in
+      </button>
+
+      <button class="secondary" onclick="signUp()">
+        Create account
+      </button>
+    </div>
+
+    <p class="auth-note" id="authStatus"></p>
+
+  </div>
+</div>
+
 <div class="app">
 
 <aside class="sidebar">
+
   <div class="logo">NEXTGEN AI</div>
 
   <button class="new-chat" onclick="newChat()">
@@ -383,13 +441,32 @@ button, textarea, select { font: inherit; }
   <div class="side-label">WORKSPACE</div>
 
   <button class="nav-btn">💬 <span class="nav-text">AI Chat</span></button>
-  <button class="nav-btn" onclick="openImageStudio()">🎨 <span class="nav-text">AI Images</span></button>
-  <button class="nav-btn">✍️ <span class="nav-text">AI Writer</span></button>
-  <button class="nav-btn">💻 <span class="nav-text">AI Coding</span></button>
-  <button class="nav-btn">🎙️ <span class="nav-text">AI Voice</span></button>
-  <button class="nav-btn">📚 <span class="nav-text">AI Learning</span></button>
 
-  <div class="profile">👤 NextGen User</div>
+  <button class="nav-btn" onclick="openImageStudio()">
+    🎨 <span class="nav-text">AI Images</span>
+  </button>
+
+  <button class="nav-btn" onclick="suggest('Help me write something creative')">
+    ✍️ <span class="nav-text">AI Writer</span>
+  </button>
+
+  <button class="nav-btn" onclick="suggest('Help me write some code')">
+    💻 <span class="nav-text">AI Coding</span>
+  </button>
+
+  <button class="nav-btn" onclick="suggest('Help me with a voice project')">
+    🎙️ <span class="nav-text">AI Voice</span>
+  </button>
+
+  <button class="nav-btn" onclick="suggest('Teach me something new today')">
+    📚 <span class="nav-text">AI Learning</span>
+  </button>
+
+  <div class="profile">
+    <span id="profileEmail">👤 Signed out</span>
+    <button class="secondary" onclick="signOut()">Log out</button>
+  </div>
+
 </aside>
 
 <main class="main">
@@ -441,40 +518,100 @@ button, textarea, select { font: inherit; }
 
 </div>
 
-<div class="image-studio" id="imageStudio">
-  <h2>🎨 AI Image Studio</h2>
-  <p>Describe the image you want to create. Image generation may use paid Gemini API credits.</p>
+<!-- AI IMAGE STUDIO -->
 
-  <textarea id="imagePrompt" maxlength="2000"
-    placeholder="Example: A cinematic view of a futuristic city at sunset..."></textarea>
+<div class="image-studio" id="imageStudio">
+
+  <h2>🎨 AI Image Studio</h2>
+
+  <p class="muted">
+    Image generation may use paid Gemini API credits.
+  </p>
+
+  <textarea
+    id="imagePrompt"
+    maxlength="2000"
+    placeholder="Describe the image you want to create..."
+  ></textarea>
 
   <div class="image-actions">
-    <button class="send" id="generateImageButton" onclick="generateImage()">Generate image</button>
-    <button class="image-back" onclick="closeImageStudio()">Back to chat</button>
+
+    <button
+      class="send"
+      id="generateImageButton"
+      onclick="generateImage()"
+    >
+      Generate image
+    </button>
+
+    <button class="secondary" onclick="closeImageStudio()">
+      Back to chat
+    </button>
+
   </div>
 
-  <div class="image-status" id="imageStatus" aria-live="polite"></div>
+  <p class="status" id="imageStatus"></p>
 
-  <div class="image-result" id="imageResult">
-    <img id="generatedImage" alt="Image generated by NextGen AI">
-    <div class="image-actions">
-      <a class="send" id="downloadImage" download="nextgen-ai-image.png" style="text-decoration:none">Download image</a>
-    </div>
+  <div id="imageResult" class="hidden">
+    <img id="generatedImage" class="preview" alt="Generated image">
+    <a id="downloadImage" class="send" download="nextgen-ai-image.png">
+      Download image
+    </a>
   </div>
+
 </div>
 
 <div class="messages" id="messages"></div>
 
+<!-- CHAT COMPOSER -->
+
 <div class="composer">
-  <textarea id="prompt" placeholder="Message NextGen AI..."></textarea>
+
+  <textarea
+    id="prompt"
+    placeholder="Message NextGen AI..."
+  ></textarea>
+
+  <div id="attachmentArea" class="hidden">
+
+    <img
+      id="attachmentPreview"
+      class="preview"
+      alt="Selected picture"
+    >
+
+    <button class="secondary" onclick="clearAttachment()">
+      Remove picture
+    </button>
+
+  </div>
 
   <div class="composer-bottom">
-    <small>✦ Your AI assistant</small>
+
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+
+      <small>✦ Your AI assistant</small>
+
+      <label class="attach-label" for="pictureInput">
+        📷 Add / take picture
+      </label>
+
+      <input
+        class="hidden"
+        id="pictureInput"
+        type="file"
+        accept="image/*"
+        capture="environment"
+      >
+
+    </div>
 
     <button class="send" id="sendButton" onclick="sendMessage()">
       Send ↑
     </button>
+
   </div>
+
 </div>
 
 <div class="footer">
@@ -486,10 +623,133 @@ button, textarea, select { font: inherit; }
 </div>
 
 <script>
+
+/* SUPABASE CONNECTION */
+
+const SUPABASE_URL =
+  "https://pamxzmmmmvktivuqdzxj.supabase.co";
+
+const SUPABASE_PUBLISHABLE_KEY =
+  "sb_publishable_iL93v8wS4cm8VHACmnrdxg_gQKkkaSy";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+/* MAIN ELEMENTS */
+
 const messages = document.getElementById("messages");
 const promptBox = document.getElementById("prompt");
 const modelSelect = document.getElementById("model");
 const sendButton = document.getElementById("sendButton");
+const pictureInput = document.getElementById("pictureInput");
+
+let selectedPicture = null;
+let selectedPictureUrl = null;
+
+/* AUTHENTICATION */
+
+function authStatus(text) {
+  document.getElementById("authStatus").textContent = text;
+}
+
+async function signUp() {
+
+  const email = document.getElementById("authEmail").value.trim();
+  const password = document.getElementById("authPassword").value;
+
+  if (!email || password.length < 6) {
+    authStatus("Enter a valid email and password with at least 6 characters.");
+    return;
+  }
+
+  authStatus("Creating account...");
+
+  const { data, error } = await supabaseClient.auth.signUp({
+    email,
+    password
+  });
+
+  if (error) {
+    authStatus(error.message);
+    return;
+  }
+
+  if (data.session) {
+    showSignedIn(data.user);
+  } else {
+    authStatus("Account created. Check your email to confirm, then log in.");
+  }
+}
+
+async function signIn() {
+
+  const email = document.getElementById("authEmail").value.trim();
+  const password = document.getElementById("authPassword").value;
+
+  if (!email || !password) {
+    authStatus("Enter your email and password.");
+    return;
+  }
+
+  authStatus("Signing in...");
+
+  const { data, error } =
+    await supabaseClient.auth.signInWithPassword({
+      email,
+      password
+    });
+
+  if (error) {
+    authStatus(error.message);
+    return;
+  }
+
+  showSignedIn(data.user);
+}
+
+async function signOut() {
+
+  const { error } = await supabaseClient.auth.signOut();
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  document.getElementById("authScreen").classList.remove("hidden");
+  document.getElementById("profileEmail").textContent = "👤 Signed out";
+}
+
+function showSignedIn(user) {
+
+  document.getElementById("authScreen").classList.add("hidden");
+
+  document.getElementById("profileEmail").textContent =
+    user?.email || "👤 Signed in";
+}
+
+async function checkSession() {
+
+  const { data } = await supabaseClient.auth.getSession();
+
+  if (data.session) {
+    showSignedIn(data.session.user);
+  }
+}
+
+supabaseClient.auth.onAuthStateChange((_event, session) => {
+
+  if (session) {
+    showSignedIn(session.user);
+  }
+
+});
+
+checkSession();
+
+/* CHAT HELPERS */
 
 function suggest(text) {
   promptBox.value = text;
@@ -497,9 +757,12 @@ function suggest(text) {
 }
 
 function addMessage(text, type) {
+
   const div = document.createElement("div");
+
   div.className = "message " + type;
   div.textContent = text;
+
   messages.appendChild(div);
 
   div.scrollIntoView({
@@ -510,12 +773,61 @@ function addMessage(text, type) {
   return div;
 }
 
-/* STREAMING AI CHAT */
+/* CAMERA AND GALLERY */
+
+function clearAttachment() {
+
+  selectedPicture = null;
+
+  if (selectedPictureUrl) {
+    URL.revokeObjectURL(selectedPictureUrl);
+  }
+
+  selectedPictureUrl = null;
+  pictureInput.value = "";
+
+  document.getElementById("attachmentArea").classList.add("hidden");
+  document.getElementById("attachmentPreview").src = "";
+}
+
+pictureInput.addEventListener("change", () => {
+
+  const file = pictureInput.files?.[0];
+
+  if (!file) return;
+
+  if (!file.type.startsWith("image/")) {
+    alert("Choose an image file.");
+    pictureInput.value = "";
+    return;
+  }
+
+  if (file.size > 8 * 1024 * 1024) {
+    alert("Choose an image smaller than 8 MB.");
+    pictureInput.value = "";
+    return;
+  }
+
+  clearAttachment();
+
+  selectedPicture = file;
+  selectedPictureUrl = URL.createObjectURL(file);
+
+  document.getElementById("attachmentPreview").src =
+    selectedPictureUrl;
+
+  document.getElementById("attachmentArea").classList.remove("hidden");
+
+});
+
+/* SEND MESSAGE AND PICTURE TO GEMINI */
+
 async function sendMessage() {
+
   const text = promptBox.value.trim();
   const provider = modelSelect.value;
 
-  if (!text) return;
+  if (!text && !selectedPicture) return;
 
   if (!provider) {
     addMessage(
@@ -527,47 +839,101 @@ async function sendMessage() {
 
   if (sendButton.disabled) return;
 
-  addMessage(text, "user");
+  const userBubble = addMessage(
+    text || "Please look at this picture.",
+    "user"
+  );
+
+  if (selectedPictureUrl) {
+
+    const img = document.createElement("img");
+
+    img.src = selectedPictureUrl;
+    img.alt = "Picture sent";
+
+    userBubble.appendChild(img);
+  }
+
+  const file = selectedPicture;
+
   promptBox.value = "";
+  clearAttachment();
+
   sendButton.disabled = true;
 
-  const loading = addMessage("", "assistant");
-  let fullAnswer = "";
+  const reply = addMessage("", "assistant");
+
+  let answer = "";
 
   try {
+
+    let image = null;
+
+    if (file) {
+
+      const base64 = await new Promise((resolve, reject) => {
+
+        const reader = new FileReader();
+
+        reader.onload = () => {
+          resolve(String(reader.result).split(",")[1]);
+        };
+
+        reader.onerror = () => {
+          reject(new Error("Could not read picture."));
+        };
+
+        reader.readAsDataURL(file);
+
+      });
+
+      image = {
+        mimeType: file.type,
+        data: base64
+      };
+    }
+
     const response = await fetch("/api/chat", {
+
       method: "POST",
+
       headers: {
         "Content-Type": "application/json"
       },
+
       body: JSON.stringify({
         message: text,
-        provider: provider
+        provider,
+        image
       })
+
     });
 
     if (!response.ok) {
-      let errorMessage = "AI request failed.";
+
+      let message = "AI request failed.";
 
       try {
         const data = await response.json();
-        errorMessage = data.error || errorMessage;
+        message = data.error || message;
       } catch {}
 
-      throw new Error(errorMessage);
+      throw new Error(message);
     }
 
     if (!response.body) {
-      throw new Error("Streaming is not supported by this response.");
+      throw new Error("Streaming is not supported.");
     }
 
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
+
     let buffer = "";
 
-    function processEvent(event) {
+    function parse(event) {
+
       const line = event
-        .split("\n")
+        .split(/\r?\n/)
         .find(item => item.startsWith("data:"));
 
       if (!line) return;
@@ -583,93 +949,114 @@ async function sendMessage() {
       }
 
       if (data.text) {
-        fullAnswer += data.text;
-        loading.textContent = fullAnswer;
 
-        loading.scrollIntoView({
-          behavior: "smooth",
-          block: "nearest"
-        });
+        answer += data.text;
+        reply.textContent = answer;
+
       }
     }
 
     while (true) {
+
       const { value, done } = await reader.read();
 
       if (done) break;
 
-      buffer += decoder.decode(value, { stream: true });
+      buffer += decoder.decode(value, {
+        stream: true
+      });
 
-      const events = buffer.split("\n\n");
+      const events = buffer.split(/\r?\n\r?\n/);
+
       buffer = events.pop() || "";
 
       for (const event of events) {
-        processEvent(event);
+        parse(event);
       }
     }
 
     buffer += decoder.decode();
 
     if (buffer.trim()) {
-      processEvent(buffer);
+      parse(buffer);
     }
 
-    if (!fullAnswer) {
-      loading.textContent = "No response received.";
+    if (!answer) {
+      reply.textContent = "No response received.";
     }
 
   } catch (error) {
-    loading.textContent = "Error: " + error.message;
+
+    reply.textContent = "Error: " + error.message;
 
   } finally {
+
     sendButton.disabled = false;
     promptBox.focus();
+
   }
 }
 
+/* AI IMAGE STUDIO */
+
 function openImageStudio() {
+
   document.getElementById("hero").style.display = "none";
   document.getElementById("cards").style.display = "none";
-  document.getElementById("messages").style.display = "none";
+  messages.style.display = "none";
+
   document.querySelector(".composer").style.display = "none";
+
   document.getElementById("imageStudio").style.display = "block";
-  document.getElementById("imagePrompt").focus();
 }
 
 function closeImageStudio() {
+
   document.getElementById("imageStudio").style.display = "none";
+
   document.getElementById("hero").style.display = "block";
   document.getElementById("cards").style.display = "grid";
-  document.getElementById("messages").style.display = "flex";
+
+  messages.style.display = "flex";
+
   document.querySelector(".composer").style.display = "block";
 }
 
 async function generateImage() {
-  const prompt = document.getElementById("imagePrompt").value.trim();
-  const button = document.getElementById("generateImageButton");
-  const status = document.getElementById("imageStatus");
-  const result = document.getElementById("imageResult");
-  const image = document.getElementById("generatedImage");
-  const download = document.getElementById("downloadImage");
+
+  const prompt =
+    document.getElementById("imagePrompt").value.trim();
+
+  const button =
+    document.getElementById("generateImageButton");
+
+  const status =
+    document.getElementById("imageStatus");
 
   if (!prompt) {
-    status.textContent = "Please describe the image you want to generate.";
+    status.textContent = "Describe the image first.";
     return;
   }
 
-  if (button.disabled) return;
-
   button.disabled = true;
-  result.style.display = "none";
-  status.textContent = "Generating your image. This may take a little while...";
+
+  status.textContent =
+    "Generating image... This may use paid API credits.";
+
+  document.getElementById("imageResult").classList.add("hidden");
 
   try {
+
     const response = await fetch("/api/images", {
+
       method: "POST",
+
       headers: {
         "Content-Type": "application/json"
       },
+
       body: JSON.stringify({ prompt })
+
     });
 
     const data = await response.json();
@@ -679,41 +1066,23 @@ async function generateImage() {
     }
 
     if (!data.image) {
-      throw new Error("No image was returned. Please try again.");
+      throw new Error("No image was returned.");
     }
 
-    const mimeType = data.mimeType || "image/png";
-    const imageUrl = "data:" + mimeType + ";base64," + data.image;
+    const mime = data.mimeType || "image/png";
 
-    image.src = imageUrl;
-    download.href = imageUrl;
-    download.download = "nextgen-ai-image." +
-      (mimeType.includes("jpeg") ? "jpg" : "png");
+    const url = "data:" + mime + ";base64," + data.image;
 
-    result.style.display = "block";
-    status.textContent = "Your image is ready!";
+    const image = document.getElementById("generatedImage");
+    const link = document.getElementById("downloadImage");
 
-  } catch (error) {
-    status.textContent = "Error: " + error.message;
+    image.src = url;
+    image.style.display = "block";
 
-  } finally {
-    button.disabled = false;
-  }
-}
+    link.href = url;
 
-function newChat() {
-  messages.innerHTML = "";
-  promptBox.value = "";
-  promptBox.focus();
-}
+    link.download =
+      "nextgen-ai-image." +
+      (mime.includes("jpeg") ? "jpg" : "png");
 
-promptBox.addEventListener("keydown", function(event) {
-  if (event.key === "Enter" && !event.shiftKey) {
-    event.preventDefault();
-    sendMessage();
-  }
-});
-</script>
-
-</body>
-</html>
+    document.getElementById("imageRes
