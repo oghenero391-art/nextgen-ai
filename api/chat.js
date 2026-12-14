@@ -6,15 +6,20 @@ export default async function handler(req, res) {
     });
   }
 
-  const { message, provider } = req.body || {};
+  const { message, provider, image } = req.body || {};
 
-  if (
-    typeof message !== "string" ||
-    !message.trim() ||
-    message.length > 10000
-  ) {
+  const userMessage =
+    typeof message === "string" ? message.trim() : "";
+
+  if (userMessage.length > 10000) {
     return res.status(400).json({
-      error: "Please provide a valid message."
+      error: "Your message is too long."
+    });
+  }
+
+  if (!userMessage && !image) {
+    return res.status(400).json({
+      error: "Please enter a message or select an image."
     });
   }
 
@@ -33,6 +38,50 @@ export default async function handler(req, res) {
     });
   }
 
+  const parts = [];
+
+  if (userMessage) {
+    parts.push({ text: userMessage });
+  } else {
+    parts.push({
+      text: "Please carefully analyze this image and describe what you see."
+    });
+  }
+
+  if (image) {
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/gif"
+    ];
+
+    if (
+      typeof image.mimeType !== "string" ||
+      !allowedTypes.includes(image.mimeType) ||
+      typeof image.data !== "string" ||
+      !/^[A-Za-z0-9+/]+={0,2}$/.test(image.data)
+    ) {
+      return res.status(400).json({
+        error: "Please select a valid JPEG, PNG, WebP or GIF image."
+      });
+    }
+
+    // Keep the encoded image small enough for typical serverless limits.
+    if (image.data.length > 4000000) {
+      return res.status(413).json({
+        error: "Image is too large. Please use an image smaller than about 3 MB."
+      });
+    }
+
+    parts.push({
+      inlineData: {
+        mimeType: image.mimeType,
+        data: image.data
+      }
+    });
+  }
+
   let reader;
 
   try {
@@ -48,18 +97,16 @@ export default async function handler(req, res) {
       body: JSON.stringify({
         systemInstruction: {
           parts: [{
-            text: "You are NextGen, an intelligent AI assistant. Give helpful, accurate and clear answers. Respond directly and naturally. Provide complete answers."
+            text:
+              "You are NextGen, an intelligent AI assistant. Give helpful, accurate and clear answers. Respond directly and naturally. When a user sends an image, carefully analyze its visible contents and answer their question about it. Do not claim to see details that are not visible."
           }]
         },
         contents: [{
           role: "user",
-          parts: [{ text: message.trim() }]
+          parts
         }],
         generationConfig: {
-          maxOutputTokens: 2048,
-          thinkingConfig: {
-            thinkingLevel: "LOW"
-          }
+          maxOutputTokens: 2048
         }
       })
     });
@@ -119,9 +166,7 @@ export default async function handler(req, res) {
 
     function sendEvent(payload) {
       if (!disconnected && !res.writableEnded) {
-        res.write(
-          `data: ${JSON.stringify(payload)}\n\n`
-        );
+        res.write(`data: ${JSON.stringify(payload)}\n\n`);
       }
     }
 
@@ -147,17 +192,16 @@ export default async function handler(req, res) {
           return;
         }
 
-        const parts =
+        const responseParts =
           chunk.candidates?.[0]?.content?.parts || [];
 
-        for (const part of parts) {
+        for (const part of responseParts) {
           if (typeof part.text === "string" && part.text) {
             sendEvent({
               text: part.text
             });
           }
         }
-
       } catch (error) {
         console.error(
           "Gemini stream parsing error:",
@@ -175,9 +219,7 @@ export default async function handler(req, res) {
         stream: true
       });
 
-      // Supports both LF and CRLF SSE line endings.
       const events = buffer.split(/\r?\n\r?\n/);
-
       buffer = events.pop() || "";
 
       for (const event of events) {
@@ -218,4 +260,4 @@ export default async function handler(req, res) {
       res.end();
     }
   }
-}
+          }
