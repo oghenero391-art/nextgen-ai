@@ -1,0 +1,654 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NextGen AI - Your Intelligence, Your Future</title>
+
+<style>
+:root {
+  --bg: #080811;
+  --panel: #10101e;
+  --purple: #9147ff;
+  --blue: #398cff;
+  --text: #f5f3ff;
+  --muted: #9996ad;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Arial, sans-serif;
+}
+
+button, textarea, select { font: inherit; }
+
+.app {
+  display: flex;
+  min-height: 100vh;
+}
+
+.sidebar {
+  width: 255px;
+  background: #0d0d19;
+  border-right: 1px solid #242237;
+  padding: 22px 16px;
+  display: flex;
+  flex-direction: column;
+}
+
+.logo {
+  font-size: 23px;
+  font-weight: 800;
+  margin: 8px 5px 35px;
+  background: linear-gradient(90deg,#a66bff,#459bff);
+  color: transparent;
+  background-clip: text;
+}
+
+.new-chat, .nav-btn {
+  border: 1px solid #302943;
+  color: white;
+  background: #171525;
+  padding: 13px;
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: left;
+  margin-bottom: 12px;
+}
+
+.new-chat:hover, .nav-btn:hover {
+  background: #28203d;
+}
+
+.side-label {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 28px 8px 12px;
+}
+
+.nav-btn {
+  border: 0;
+  background: transparent;
+}
+
+.profile {
+  margin-top: auto;
+  padding: 15px 8px;
+  border-top: 1px solid #292638;
+  color: #ccc;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+}
+
+.topbar {
+  min-height: 72px;
+  border-bottom: 1px solid #242237;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 30px;
+  gap: 12px;
+}
+
+.topbar strong { font-size: 16px; }
+
+.model-select {
+  background: #171525;
+  border: 1px solid #39304e;
+  color: white;
+  padding: 12px;
+  border-radius: 9px;
+  max-width: 190px;
+}
+
+.model-select option {
+  background: #171525;
+  color: white;
+}
+
+.content {
+  max-width: 850px;
+  margin: auto;
+  padding: 50px 24px 25px;
+}
+
+.hero {
+  text-align: center;
+  margin: 25px 0 38px;
+}
+
+.hero h1 {
+  font-size: clamp(32px,6vw,54px);
+  margin: 0 0 15px;
+  background: linear-gradient(90deg,#a56aff,#55aaff);
+  color: transparent;
+  background-clip: text;
+}
+
+.hero p {
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2,1fr);
+  gap: 14px;
+  margin-bottom: 30px;
+}
+
+.card {
+  background: #11111f;
+  border: 1px solid #29263d;
+  border-radius: 14px;
+  padding: 19px;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.card:hover {
+  border-color: var(--purple);
+  transform: translateY(-2px);
+}
+
+.card .emoji { font-size: 25px; }
+
+.card h3 {
+  font-size: 15px;
+  margin: 12px 0 7px;
+}
+
+.card p {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0;
+}
+
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.message {
+  padding: 15px 18px;
+  border-radius: 13px;
+  line-height: 1.6;
+  max-width: 85%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.user {
+  align-self: flex-end;
+  background: #332052;
+}
+
+.assistant {
+  align-self: flex-start;
+  background: #151525;
+  border: 1px solid #29263d;
+}
+
+.composer {
+  background: #121220;
+  border: 1px solid #39304e;
+  border-radius: 16px;
+  padding: 12px;
+}
+
+.composer textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 65px;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: white;
+  padding: 8px;
+}
+
+.composer-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.composer small { color: var(--muted); }
+
+.send {
+  background: linear-gradient(90deg,#9047ff,#398cff);
+  border: 0;
+  color: white;
+  border-radius: 9px;
+  padding: 11px 22px;
+  cursor: pointer;
+}
+
+.send:hover { opacity: .85; }
+
+.send:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.footer {
+  text-align: center;
+  color: #77748c;
+  font-size: 11px;
+  margin: 18px 0;
+}
+
+@media(max-width:650px) {
+  .sidebar {
+    width: 65px;
+    padding: 14px 7px;
+  }
+
+  .logo {
+    font-size: 0;
+    margin: 8px 0 30px;
+  }
+
+  .logo:after {
+    content: "N";
+    font-size: 25px;
+  }
+
+  .new-chat {
+    font-size: 0;
+    text-align: center;
+  }
+
+  .new-chat:after {
+    content: "+";
+    font-size: 22px;
+  }
+
+  .side-label, .nav-text, .profile {
+    display: none;
+  }
+
+  .nav-btn {
+    text-align: center;
+    padding: 13px 3px;
+  }
+
+  .topbar { padding: 12px; }
+
+  .content { padding: 30px 14px; }
+
+  .cards {
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+
+  .card { padding: 13px; }
+
+  .message { max-width: 95%; }
+}
+
+
+/* AI Image Studio */
+.image-studio {
+  display: none;
+  background: #11111f;
+  border: 1px solid #302943;
+  border-radius: 16px;
+  padding: 20px;
+  margin: 0 0 24px;
+}
+.image-studio h2 { margin: 0 0 8px; }
+.image-studio p { color: var(--muted); line-height: 1.5; }
+.image-studio textarea {
+  width: 100%;
+  min-height: 110px;
+  resize: vertical;
+  padding: 13px;
+  border-radius: 10px;
+  border: 1px solid #39304e;
+  background: #090914;
+  color: white;
+  outline: none;
+}
+.image-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 12px;
+}
+.image-result { display: none; margin-top: 18px; }
+.image-result img {
+  display: block;
+  width: 100%;
+  max-height: 620px;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #090914;
+}
+.image-status {
+  color: var(--muted);
+  margin-top: 12px;
+  white-space: pre-wrap;
+}
+.image-back {
+  border: 1px solid #39304e;
+  color: white;
+  background: #171525;
+  border-radius: 9px;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+.image-studio a.send { display: inline-block; }
+
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<aside class="sidebar">
+  <div class="logo">NEXTGEN AI</div>
+
+  <button class="new-chat" onclick="newChat()">
+    ＋ New Chat
+  </button>
+
+  <div class="side-label">WORKSPACE</div>
+
+  <button class="nav-btn">💬 <span class="nav-text">AI Chat</span></button>
+  <button class="nav-btn" onclick="openImageStudio()">🎨 <span class="nav-text">AI Images</span></button>
+  <button class="nav-btn">✍️ <span class="nav-text">AI Writer</span></button>
+  <button class="nav-btn">💻 <span class="nav-text">AI Coding</span></button>
+  <button class="nav-btn">🎙️ <span class="nav-text">AI Voice</span></button>
+  <button class="nav-btn">📚 <span class="nav-text">AI Learning</span></button>
+
+  <div class="profile">👤 NextGen User</div>
+</aside>
+
+<main class="main">
+
+<header class="topbar">
+  <strong>NextGen Assistant</strong>
+
+  <select class="model-select" id="model">
+    <option value="">Choose AI Model</option>
+    <option value="gemini">Google Gemini</option>
+  </select>
+</header>
+
+<section class="content">
+
+<div class="hero" id="hero">
+  <h1>Meet NextGen AI</h1>
+  <p>
+    Your intelligence. Your future.<br>
+    What would you like to create today?
+  </p>
+</div>
+
+<div class="cards" id="cards">
+
+  <div class="card" onclick="suggest('Help me write something creative')">
+    <div class="emoji">✍️</div>
+    <h3>AI Writing</h3>
+    <p>Create stories, emails and documents.</p>
+  </div>
+
+  <div class="card" onclick="suggest('Help me write some code')">
+    <div class="emoji">💻</div>
+    <h3>AI Coding</h3>
+    <p>Build software and solve problems.</p>
+  </div>
+
+  <div class="card" onclick="openImageStudio()">
+    <div class="emoji">🎨</div>
+    <h3>AI Images</h3>
+    <p>Turn creative ideas into images.</p>
+  </div>
+
+  <div class="card" onclick="suggest('Teach me something new today')">
+    <div class="emoji">📚</div>
+    <h3>AI Learning</h3>
+    <p>Learn new skills and explore ideas.</p>
+  </div>
+
+</div>
+
+<div class="image-studio" id="imageStudio">
+  <h2>🎨 AI Image Studio</h2>
+  <p>Describe the image you want to create. Image generation may use paid Gemini API credits.</p>
+  <textarea id="imagePrompt" maxlength="2000" placeholder="Example: A cinematic view of a futuristic city at sunset..."></textarea>
+  <div class="image-actions">
+    <button class="send" id="generateImageButton" onclick="generateImage()">Generate image</button>
+    <button class="image-back" onclick="closeImageStudio()">Back to chat</button>
+  </div>
+  <div class="image-status" id="imageStatus" aria-live="polite"></div>
+  <div class="image-result" id="imageResult">
+    <img id="generatedImage" alt="Image generated by NextGen AI">
+    <div class="image-actions">
+      <a class="send" id="downloadImage" download="nextgen-ai-image.png" style="text-decoration:none">Download image</a>
+    </div>
+  </div>
+</div>
+
+<div class="messages" id="messages"></div>
+
+<div class="composer">
+
+  <textarea
+    id="prompt"
+    placeholder="Message NextGen AI..."
+  ></textarea>
+
+  <div class="composer-bottom">
+    <small>✦ Your AI assistant</small>
+
+    <button class="send" id="sendButton" onclick="sendMessage()">
+      Send ↑
+    </button>
+  </div>
+
+</div>
+
+<div class="footer">
+  NextGen AI © 2026 · Your Intelligence, Your Future.
+</div>
+
+</section>
+</main>
+</div>
+
+<script>
+
+const messages = document.getElementById("messages");
+const promptBox = document.getElementById("prompt");
+const modelSelect = document.getElementById("model");
+const sendButton = document.getElementById("sendButton");
+
+function suggest(text) {
+  promptBox.value = text;
+  promptBox.focus();
+}
+
+function addMessage(text, type) {
+  const div = document.createElement("div");
+
+  div.className = "message " + type;
+  div.textContent = text;
+
+  messages.appendChild(div);
+
+  div.scrollIntoView({
+    behavior: "smooth",
+    block: "nearest"
+  });
+
+  return div;
+}
+
+async function sendMessage() {
+
+  const text = promptBox.value.trim();
+  const provider = modelSelect.value;
+
+  if (!text) return;
+
+  if (!provider) {
+    addMessage(
+      "Please choose an AI model before sending your message.",
+      "assistant"
+    );
+    return;
+  }
+
+  if (sendButton.disabled) return;
+
+  addMessage(text, "user");
+
+  promptBox.value = "";
+  sendButton.disabled = true;
+
+  const loading = addMessage(
+    "NextGen AI is thinking...",
+    "assistant"
+  );
+
+  try {
+
+    const response = await fetch("/api/chat", {
+      method: "POST",
+
+      headers: {
+        "Content-Type": "application/json"
+      },
+
+      body: JSON.stringify({
+        message: text,
+        provider: provider
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.error || "AI request failed."
+      );
+    }
+
+    loading.textContent = data.answer || "No response received.";
+
+  } catch (error) {
+
+    loading.textContent =
+      "Error: " + error.message;
+
+  } finally {
+
+    sendButton.disabled = false;
+    promptBox.focus();
+
+  }
+
+  loading.scrollIntoView({
+    behavior: "smooth",
+    block: "nearest"
+  });
+}
+
+
+function openImageStudio() {
+  document.getElementById("hero").style.display = "none";
+  document.getElementById("cards").style.display = "none";
+  document.getElementById("messages").style.display = "none";
+  document.querySelector(".composer").style.display = "none";
+  document.getElementById("imageStudio").style.display = "block";
+  document.getElementById("imagePrompt").focus();
+}
+
+function closeImageStudio() {
+  document.getElementById("imageStudio").style.display = "none";
+  document.getElementById("hero").style.display = "block";
+  document.getElementById("cards").style.display = "grid";
+  document.getElementById("messages").style.display = "flex";
+  document.querySelector(".composer").style.display = "block";
+}
+
+async function generateImage() {
+  const prompt = document.getElementById("imagePrompt").value.trim();
+  const button = document.getElementById("generateImageButton");
+  const status = document.getElementById("imageStatus");
+  const result = document.getElementById("imageResult");
+  const image = document.getElementById("generatedImage");
+  const download = document.getElementById("downloadImage");
+
+  if (!prompt) {
+    status.textContent = "Please describe the image you want to generate.";
+    return;
+  }
+  if (button.disabled) return;
+
+  button.disabled = true;
+  result.style.display = "none";
+  status.textContent = "Generating your image. This may take a little while...";
+
+  try {
+    const response = await fetch("/api/images", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt })
+    });
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Image generation failed.");
+    }
+    if (!data.image) {
+      throw new Error("No image was returned. Please try again.");
+    }
+
+    const mimeType = data.mimeType || "image/png";
+    const imageUrl = "data:" + mimeType + ";base64," + data.image;
+    image.src = imageUrl;
+    download.href = imageUrl;
+    download.download = "nextgen-ai-image." + (mimeType.includes("jpeg") ? "jpg" : "png");
+    result.style.display = "block";
+    status.textContent = "Your image is ready!";
+  } catch (error) {
+    status.textContent = "Error: " + error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function newChat() {
+  messages.innerHTML = "";
+  promptBox.value = "";
+  promptBox.focus();
+}
+
+promptBox.addEventListener("keydown", function(event) {
+
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    sendMessage();
+  }
+
+});
+
+</script>
+
+</body>
+</html>
