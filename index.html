@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -509,6 +510,7 @@ function addMessage(text, type) {
   return div;
 }
 
+/* STREAMING AI CHAT */
 async function sendMessage() {
   const text = promptBox.value.trim();
   const provider = modelSelect.value;
@@ -529,10 +531,8 @@ async function sendMessage() {
   promptBox.value = "";
   sendButton.disabled = true;
 
-  const loading = addMessage(
-    "NextGen AI is thinking...",
-    "assistant"
-  );
+  const loading = addMessage("", "assistant");
+  let fullAnswer = "";
 
   try {
     const response = await fetch("/api/chat", {
@@ -546,13 +546,77 @@ async function sendMessage() {
       })
     });
 
-    const data = await response.json();
-
     if (!response.ok) {
-      throw new Error(data.error || "AI request failed.");
+      let errorMessage = "AI request failed.";
+
+      try {
+        const data = await response.json();
+        errorMessage = data.error || errorMessage;
+      } catch {}
+
+      throw new Error(errorMessage);
     }
 
-    loading.textContent = data.answer || "No response received.";
+    if (!response.body) {
+      throw new Error("Streaming is not supported by this response.");
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+
+    function processEvent(event) {
+      const line = event
+        .split("\n")
+        .find(item => item.startsWith("data:"));
+
+      if (!line) return;
+
+      const raw = line.slice(5).trim();
+
+      if (!raw || raw === "[DONE]") return;
+
+      const data = JSON.parse(raw);
+
+      if (data.error) {
+        throw new Error(data.error);
+      }
+
+      if (data.text) {
+        fullAnswer += data.text;
+        loading.textContent = fullAnswer;
+
+        loading.scrollIntoView({
+          behavior: "smooth",
+          block: "nearest"
+        });
+      }
+    }
+
+    while (true) {
+      const { value, done } = await reader.read();
+
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+
+      const events = buffer.split("\n\n");
+      buffer = events.pop() || "";
+
+      for (const event of events) {
+        processEvent(event);
+      }
+    }
+
+    buffer += decoder.decode();
+
+    if (buffer.trim()) {
+      processEvent(buffer);
+    }
+
+    if (!fullAnswer) {
+      loading.textContent = "No response received.";
+    }
 
   } catch (error) {
     loading.textContent = "Error: " + error.message;
@@ -561,11 +625,6 @@ async function sendMessage() {
     sendButton.disabled = false;
     promptBox.focus();
   }
-
-  loading.scrollIntoView({
-    behavior: "smooth",
-    block: "nearest"
-  });
 }
 
 function openImageStudio() {
