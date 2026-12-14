@@ -1,172 +1,189 @@
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
-    return res.status(405).json({
-      error: "Method not allowed"
+    return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  const { message, provider } = req.body || {};
+
+  if (
+    typeof message !== "string" ||
+    !message.trim() ||
+    message.length > 10000
+  ) {
+    return res.status(400).json({
+      error: "Please provide a valid message."
+    });
+  }
+
+  if (provider !== "gemini") {
+    return res.status(400).json({
+      error: "Gemini is the provider connected currently."
+    });
+  }
+
+  const apiKey = process.env.GEMINI_API_KEY;
+  const model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+
+  if (!apiKey) {
+    return res.status(503).json({
+      error: "Gemini API key is not configured."
     });
   }
 
   try {
-    const { message, provider } = req.body || {};
-
-    if (
-      typeof message !== "string" ||
-      !message.trim() ||
-      message.length > 10000
-    ) {
-      return res.status(400).json({
-        error: "Please provide a valid message."
-      });
-    }
-
-    if (provider !== "gemini") {
-      return res.status(400).json({
-        error: "Gemini is the provider connected currently."
-      });
-    }
-
-    const apiKey = process.env.GEMINI_API_KEY;
-    const model =
-      process.env.GEMINI_MODEL || "gemini-3.8-flash";
-
-    if (!apiKey) {
-      return res.status(503).json({
-        error: "Gemini API key is not configured."
-      });
-    }
-
     const url =
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
 
-    let lastError = null;
+    const upstream = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey
+      },
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{
+            text: "You are NextGen, the intelligent AI assistant of NextGen AI. Give helpful, clear and accurate answers. Be direct and concise unless the user asks for detail."
+          }]
+        },
+        contents: [{
+          role: "user",
+          parts: [{ text: message.trim() }]
+        }],
+        generationConfig: {
+          maxOutputTokens: 2048
+        }
+      })
+    });
 
-    for (let attempt = 1; attempt <= 3; attempt++) {
+    if (!upstream.ok) {
+      const raw = await upstream.text();
+      let errorMessage = "Gemini request failed.";
+
       try {
-        const response = await fetch(url, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": apiKey
-          },
-          body: JSON.stringify({
-            systemInstruction: {
-              parts: [{
-                text:
-                  "You are NextGen, the intelligent AI assistant of NextGen AI. Give helpful, clear and accurate answers."
-              }]
-            },
-            contents: [{
-              role: "user",
-              parts: [{
-                text: message.trim()
-              }]
-            }]
-          })
-        });
+        errorMessage =
+          JSON.parse(raw).error?.message || errorMessage;
+      } catch {}
 
-        const raw = await response.text();
+      console.error(
+        "Gemini streaming API error:",
+        upstream.status,
+        raw.slice(0, 1000)
+      );
 
-        let data;
+      return res
+        .status(upstream.status >= 500 ? 503 : upstream.status)
+        .json({ error: errorMessage });
+    }
 
-        try {
-          data = JSON.parse(raw);
-        } catch {
-          data = {
-            error: {
-              message: raw.slice(0, 500)
-            }
-          };
-        }
+    if (!upstream.body) {
+      return res.status(502).json({
+        error: "Gemini did not open a response stream."
+      });
+    }
 
-        if (!response.ok) {
-          const errorMessage =
-            data.error?.message || "Gemini request failed.";
+    res.status(200);
+    res.setHeader(
+      "Content-Type",
+      "text/event-stream; charset=utf-8"
+    );
+    res.setHeader("Cache-Control", "no-cache, no-transform");
+    res.setHeader("Connection", "keep-alive");
+    res.setHeader("X-Accel-Buffering", "no");
 
-          console.error("Gemini API error:", {
-            status: response.status,
-            message: errorMessage,
-            attempt
-          });
+    if (typeof res.flushHeaders === "function") {
+      res.flushHeaders();
+    }
 
-          lastError = {
-            status: response.status,
-            message: errorMessage
-          };
+    const reader = upstream.body.getReader();
+    const decoder = new TextDecoder();
 
-          if (
-            [500, 502, 503, 504].includes(response.status) &&
-            attempt < 3
-          ) {
-            const retryAfter =
-              Number(response.headers.get("retry-after"));
+    let buffer = "";
+    let disconnected = false;
 
-            const delay = Number.isFinite(retryAfter) &&
-              retryAfter > 0
-                ? Math.min(retryAfter * 1000, 10000)
-                : attempt * 1500 + Math.random() * 500;
+    res.on("close", () => {
+      if (!res.writableEnded) disconnected = true;
+    });
 
-            await new Promise(resolve =>
-              setTimeout(resolve, delay)
-            );
+    const sendEvent = (payload) => {
+      if (!disconnected && !res.writableEnded) {
+        res.write(`data: ${JSON.stringify(payload)}\n\n`);
+      }
+    };
 
-            continue;
-          }
+    const processEvent = (event) => {
+      const line = event
+        .split("\n")
+        .find(item => item.startsWith("data:"));
 
-          return res.status(
-            response.status >= 500 ? 503 : response.status
-          ).json({
-            error: errorMessage,
-            provider: "gemini"
-          });
-        }
+      if (!line) return;
 
-        const answer = data.candidates?.[0]?.content?.parts
-          ?.map(part => part.text || "")
+      const rawData = line.slice(5).trim();
+
+      if (!rawData || rawData === "[DONE]") return;
+
+      try {
+        const chunk = JSON.parse(rawData);
+
+        const text = (
+          chunk.candidates?.[0]?.content?.parts || []
+        )
+          .map(part => part.text || "")
           .join("");
 
-        if (!answer) {
-          return res.status(502).json({
-            error: "Gemini returned an empty response."
-          });
+        if (text) {
+          sendEvent({ text });
         }
 
-        return res.status(200).json({
-          success: true,
-          provider: "gemini",
-          answer
-        });
-
+        if (chunk.error?.message) {
+          sendEvent({ error: chunk.error.message });
+        }
       } catch (error) {
-        console.error("Gemini connection error:", {
-          message: error.message,
-          attempt
-        });
+        console.error("Gemini stream parse error:", error.message);
+      }
+    };
 
-        lastError = {
-          status: 503,
-          message: error.message
-        };
+    while (true) {
+      const { value, done } = await reader.read();
 
-        if (attempt < 3) {
-          await new Promise(resolve =>
-            setTimeout(resolve, attempt * 1500)
-          );
-          continue;
-        }
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+
+      const events = buffer.split("\n\n");
+      buffer = events.pop() || "";
+
+      for (const event of events) {
+        processEvent(event);
       }
     }
 
-    return res.status(503).json({
-      error: lastError?.message ||
-        "Gemini is temporarily unavailable. Please try again.",
-      provider: "gemini"
-    });
+    if (buffer.trim()) {
+      processEvent(buffer);
+    }
+
+    if (!disconnected && !res.writableEnded) {
+      res.end();
+    }
 
   } catch (error) {
-    console.error("NextGen server error:", error);
+    console.error("NextGen streaming error:", error);
 
-    return res.status(500).json({
-      error: "Something went wrong. Please try again."
-    });
+    if (!res.headersSent) {
+      return res.status(500).json({
+        error: "Something went wrong. Please try again."
+      });
+    }
+
+    if (!res.writableEnded) {
+      res.write(
+        `data: ${JSON.stringify({
+          error: "The response stream was interrupted. Please try again."
+        })}\n\n`
+      );
+
+      res.end();
+    }
   }
 }
