@@ -20,7 +20,7 @@ export default async function handler(req, res) {
 
   if (provider !== "gemini") {
     return res.status(400).json({
-      error: "Gemini is the provider connected currently."
+      error: "Gemini is the connected provider."
     });
   }
 
@@ -32,6 +32,8 @@ export default async function handler(req, res) {
       error: "Gemini API key is not configured."
     });
   }
+
+  let reader;
 
   try {
     const url =
@@ -46,7 +48,7 @@ export default async function handler(req, res) {
       body: JSON.stringify({
         systemInstruction: {
           parts: [{
-            text: "You are NextGen, an intelligent AI assistant. Give helpful, accurate and clear answers. Respond quickly and directly. Avoid unnecessary reasoning for simple questions."
+            text: "You are NextGen, an intelligent AI assistant. Give helpful, accurate and clear answers. Respond directly and naturally. Provide complete answers."
           }]
         },
         contents: [{
@@ -84,7 +86,7 @@ export default async function handler(req, res) {
 
     if (!upstream.body) {
       return res.status(502).json({
-        error: "Gemini did not open a response stream."
+        error: "Gemini did not return a response stream."
       });
     }
 
@@ -101,62 +103,81 @@ export default async function handler(req, res) {
       res.flushHeaders();
     }
 
-    const reader = upstream.body.getReader();
+    reader = upstream.body.getReader();
+
     const decoder = new TextDecoder();
 
     let buffer = "";
     let disconnected = false;
 
     res.on("close", () => {
-      if (!res.writableEnded) disconnected = true;
+      if (!res.writableEnded) {
+        disconnected = true;
+        reader.cancel().catch(() => {});
+      }
     });
 
     function sendEvent(payload) {
       if (!disconnected && !res.writableEnded) {
-        res.write(`data: ${JSON.stringify(payload)}\n\n`);
+        res.write(
+          `data: ${JSON.stringify(payload)}\n\n`
+        );
       }
     }
 
     function processEvent(event) {
-      const line = event
-        .split("\n")
-        .find(item => item.startsWith("data:"));
+      const dataLines = event
+        .split(/\r?\n/)
+        .filter(line => line.startsWith("data:"))
+        .map(line => line.slice(5).trim());
 
-      if (!line) return;
+      if (!dataLines.length) return;
 
-      const rawData = line.slice(5).trim();
+      const rawData = dataLines.join("\n");
 
       if (!rawData || rawData === "[DONE]") return;
 
       try {
         const chunk = JSON.parse(rawData);
 
-        const text = (
-          chunk.candidates?.[0]?.content?.parts || []
-        )
-          .map(part => part.text || "")
-          .join("");
-
-        if (text) {
-          sendEvent({ text });
-        }
-
         if (chunk.error?.message) {
-          sendEvent({ error: chunk.error.message });
+          sendEvent({
+            error: chunk.error.message
+          });
+          return;
         }
+
+        const parts =
+          chunk.candidates?.[0]?.content?.parts || [];
+
+        for (const part of parts) {
+          if (typeof part.text === "string" && part.text) {
+            sendEvent({
+              text: part.text
+            });
+          }
+        }
+
       } catch (error) {
-        console.error("Stream parsing error:", error.message);
+        console.error(
+          "Gemini stream parsing error:",
+          error.message
+        );
       }
     }
 
-    while (true) {
+    while (!disconnected) {
       const { value, done } = await reader.read();
 
       if (done) break;
 
-      buffer += decoder.decode(value, { stream: true });
+      buffer += decoder.decode(value, {
+        stream: true
+      });
 
-      const events = buffer.split("\n\n");
+      // Supports both LF and CRLF SSE line endings.
+      const events = buffer.split(/\r?\n\r?\n/);
+
       buffer = events.pop() || "";
 
       for (const event of events) {
@@ -166,7 +187,7 @@ export default async function handler(req, res) {
 
     buffer += decoder.decode();
 
-    if (buffer.trim()) {
+    if (buffer.trim() && !disconnected) {
       processEvent(buffer);
     }
 
@@ -175,7 +196,11 @@ export default async function handler(req, res) {
     }
 
   } catch (error) {
-    console.error("NextGen API error:", error);
+    console.error("NextGen streaming error:", error);
+
+    if (reader) {
+      reader.cancel().catch(() => {});
+    }
 
     if (!res.headersSent) {
       return res.status(500).json({
@@ -189,6 +214,7 @@ export default async function handler(req, res) {
           error: "The response was interrupted. Please try again."
         })}\n\n`
       );
+
       res.end();
     }
   }
