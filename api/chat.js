@@ -1,7 +1,9 @@
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
+    return res.status(405).json({
+      error: "Method not allowed"
+    });
   }
 
   const { message, provider } = req.body || {};
@@ -44,7 +46,7 @@ export default async function handler(req, res) {
       body: JSON.stringify({
         systemInstruction: {
           parts: [{
-            text: "You are NextGen, the intelligent AI assistant of NextGen AI. Give helpful, clear and accurate answers. Be direct and concise unless the user asks for detail."
+            text: "You are NextGen, an intelligent AI assistant. Give helpful, accurate and clear answers. Respond quickly and directly. Avoid unnecessary reasoning for simple questions."
           }]
         },
         contents: [{
@@ -52,7 +54,10 @@ export default async function handler(req, res) {
           parts: [{ text: message.trim() }]
         }],
         generationConfig: {
-          maxOutputTokens: 2048
+          maxOutputTokens: 2048,
+          thinkingConfig: {
+            thinkingLevel: "LOW"
+          }
         }
       })
     });
@@ -67,7 +72,7 @@ export default async function handler(req, res) {
       } catch {}
 
       console.error(
-        "Gemini streaming API error:",
+        "Gemini API error:",
         upstream.status,
         raw.slice(0, 1000)
       );
@@ -106,13 +111,13 @@ export default async function handler(req, res) {
       if (!res.writableEnded) disconnected = true;
     });
 
-    const sendEvent = (payload) => {
+    function sendEvent(payload) {
       if (!disconnected && !res.writableEnded) {
         res.write(`data: ${JSON.stringify(payload)}\n\n`);
       }
-    };
+    }
 
-    const processEvent = (event) => {
+    function processEvent(event) {
       const line = event
         .split("\n")
         .find(item => item.startsWith("data:"));
@@ -140,9 +145,9 @@ export default async function handler(req, res) {
           sendEvent({ error: chunk.error.message });
         }
       } catch (error) {
-        console.error("Gemini stream parse error:", error.message);
+        console.error("Stream parsing error:", error.message);
       }
-    };
+    }
 
     while (true) {
       const { value, done } = await reader.read();
@@ -159,6 +164,8 @@ export default async function handler(req, res) {
       }
     }
 
+    buffer += decoder.decode();
+
     if (buffer.trim()) {
       processEvent(buffer);
     }
@@ -168,7 +175,7 @@ export default async function handler(req, res) {
     }
 
   } catch (error) {
-    console.error("NextGen streaming error:", error);
+    console.error("NextGen API error:", error);
 
     if (!res.headersSent) {
       return res.status(500).json({
@@ -179,10 +186,9 @@ export default async function handler(req, res) {
     if (!res.writableEnded) {
       res.write(
         `data: ${JSON.stringify({
-          error: "The response stream was interrupted. Please try again."
+          error: "The response was interrupted. Please try again."
         })}\n\n`
       );
-
       res.end();
     }
   }
