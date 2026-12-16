@@ -26,10 +26,7 @@ body {
   font-family: Arial, sans-serif;
 }
 
-button, textarea, input, select {
-  font: inherit;
-}
-
+button, textarea, input, select { font: inherit; }
 button { cursor: pointer; }
 
 .app {
@@ -90,10 +87,7 @@ button { cursor: pointer; }
   overflow-wrap: anywhere;
 }
 
-.main {
-  flex: 1;
-  min-width: 0;
-}
+.main { flex: 1; min-width: 0; }
 
 .topbar {
   min-height: 72px;
@@ -153,10 +147,7 @@ button { cursor: pointer; }
   cursor: pointer;
 }
 
-.card:hover {
-  border-color: var(--purple);
-}
-
+.card:hover { border-color: var(--purple); }
 .card .emoji { font-size: 25px; }
 
 .card h3 {
@@ -246,9 +237,7 @@ button { cursor: pointer; }
   cursor: not-allowed;
 }
 
-.secondary {
-  cursor: pointer;
-}
+.secondary { cursor: pointer; }
 
 .footer {
   text-align: center;
@@ -320,15 +309,15 @@ button { cursor: pointer; }
   flex-wrap: wrap;
 }
 
+.auth-actions button { cursor: pointer; }
+
 .auth-note {
   color: var(--muted);
   font-size: 13px;
   line-height: 1.5;
 }
 
-.hidden {
-  display: none !important;
-}
+.hidden { display: none !important; }
 
 .attach-label {
   display: inline-flex;
@@ -368,9 +357,7 @@ button { cursor: pointer; }
     font-size: 22px;
   }
 
-  .side-label, .nav-text, .profile {
-    display: none;
-  }
+  .side-label, .nav-text, .profile { display: none; }
 
   .nav-btn {
     text-align: center;
@@ -392,7 +379,6 @@ button { cursor: pointer; }
 
 <div class="auth-screen" id="authScreen">
   <div class="auth-card">
-
     <h2>Welcome to NextGen AI</h2>
 
     <p class="auth-note">
@@ -414,59 +400,58 @@ button { cursor: pointer; }
     >
 
     <div class="auth-actions">
-      <button class="send" onclick="signIn()">
+      <button class="send" id="loginButton" type="button" onclick="signIn()">
         Log in
       </button>
 
-      <button class="secondary" onclick="signUp()">
+      <button class="secondary" id="createAccountButton" type="button" onclick="signUp()">
         Create account
       </button>
     </div>
 
-    <p class="auth-note" id="authStatus"></p>
-
+    <p class="auth-note" id="authStatus" role="status"></p>
   </div>
 </div>
 
 <div class="app">
 
 <aside class="sidebar">
-
   <div class="logo">NEXTGEN AI</div>
 
-  <button class="new-chat" onclick="newChat()">
+  <button class="new-chat" type="button" onclick="newChat()">
     ＋ New Chat
   </button>
 
   <div class="side-label">WORKSPACE</div>
 
-  <button class="nav-btn">💬 <span class="nav-text">AI Chat</span></button>
+  <button class="nav-btn" type="button" onclick="newChat()">
+    💬 <span class="nav-text">AI Chat</span>
+  </button>
 
-  <button class="nav-btn" onclick="openImageStudio()">
+  <button class="nav-btn" type="button" onclick="openImageStudio()">
     🎨 <span class="nav-text">AI Images</span>
   </button>
 
-  <button class="nav-btn" onclick="suggest('Help me write something creative')">
+  <button class="nav-btn" type="button" onclick="suggest('Help me write something creative')">
     ✍️ <span class="nav-text">AI Writer</span>
   </button>
 
-  <button class="nav-btn" onclick="suggest('Help me write some code')">
+  <button class="nav-btn" type="button" onclick="suggest('Help me write some code')">
     💻 <span class="nav-text">AI Coding</span>
   </button>
 
-  <button class="nav-btn" onclick="suggest('Help me with a voice project')">
+  <button class="nav-btn" type="button" onclick="suggest('Help me with a voice project')">
     🎙️ <span class="nav-text">AI Voice</span>
   </button>
 
-  <button class="nav-btn" onclick="suggest('Teach me something new today')">
+  <button class="nav-btn" type="button" onclick="suggest('Teach me something new today')">
     📚 <span class="nav-text">AI Learning</span>
   </button>
 
   <div class="profile">
     <span id="profileEmail">👤 Signed out</span>
-    <button class="secondary" onclick="signOut()">Log out</button>
+    <button class="secondary" type="button" onclick="signOut()">Log out</button>
   </div>
-
 </aside>
 
 <main class="main">
@@ -521,7 +506,6 @@ button { cursor: pointer; }
 <!-- AI IMAGE STUDIO -->
 
 <div class="image-studio" id="imageStudio">
-
   <h2>🎨 AI Image Studio</h2>
 
   <p class="muted">
@@ -535,19 +519,18 @@ button { cursor: pointer; }
   ></textarea>
 
   <div class="image-actions">
-
     <button
       class="send"
       id="generateImageButton"
+      type="button"
       onclick="generateImage()"
     >
       Generate image
     </button>
 
-    <button class="secondary" onclick="closeImageStudio()">
+    <button class="secondary" type="button" onclick="closeImageStudio()">
       Back to chat
     </button>
-
   </div>
 
   <p class="status" id="imageStatus"></p>
@@ -558,7 +541,6 @@ button { cursor: pointer; }
       Download image
     </a>
   </div>
-
 </div>
 
 <div class="messages" id="messages"></div>
@@ -566,30 +548,25 @@ button { cursor: pointer; }
 <!-- CHAT COMPOSER -->
 
 <div class="composer">
-
   <textarea
     id="prompt"
     placeholder="Message NextGen AI..."
   ></textarea>
 
   <div id="attachmentArea" class="hidden">
-
     <img
       id="attachmentPreview"
       class="preview"
       alt="Selected picture"
     >
 
-    <button class="secondary" onclick="clearAttachment()">
+    <button class="secondary" type="button" onclick="clearAttachment()">
       Remove picture
     </button>
-
   </div>
 
   <div class="composer-bottom">
-
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-
       <small>✦ Your AI assistant</small>
 
       <label class="attach-label" for="pictureInput">
@@ -603,15 +580,12 @@ button { cursor: pointer; }
         accept="image/*"
         capture="environment"
       >
-
     </div>
 
-    <button class="send" id="sendButton" onclick="sendMessage()">
+    <button class="send" id="sendButton" type="button" onclick="sendMessage()">
       Send ↑
     </button>
-
   </div>
-
 </div>
 
 <div class="footer">
@@ -632,10 +606,20 @@ const SUPABASE_URL =
 const SUPABASE_PUBLISHABLE_KEY =
   "sb_publishable_iL93v8wS4cm8VHACmnrdxg_gQKkkaSy";
 
-const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_PUBLISHABLE_KEY
-);
+let supabaseClient = null;
+
+try {
+  if (!window.supabase || !window.supabase.createClient) {
+    throw new Error("Supabase library did not load. Refresh the page and try again.");
+  }
+
+  supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_PUBLISHABLE_KEY
+  );
+} catch (error) {
+  console.error("Supabase initialization error:", error);
+}
 
 /* MAIN ELEMENTS */
 
@@ -654,7 +638,16 @@ function authStatus(text) {
   document.getElementById("authStatus").textContent = text;
 }
 
+function setAuthButtonsDisabled(disabled) {
+  document.getElementById("loginButton").disabled = disabled;
+  document.getElementById("createAccountButton").disabled = disabled;
+}
+
 async function signUp() {
+  if (!supabaseClient) {
+    authStatus("Login service is unavailable. Refresh the page and try again.");
+    return;
+  }
 
   const email = document.getElementById("authEmail").value.trim();
   const password = document.getElementById("authPassword").value;
@@ -664,26 +657,34 @@ async function signUp() {
     return;
   }
 
+  setAuthButtonsDisabled(true);
   authStatus("Creating account...");
 
-  const { data, error } = await supabaseClient.auth.signUp({
-    email,
-    password
-  });
+  try {
+    const { data, error } = await supabaseClient.auth.signUp({
+      email,
+      password
+    });
 
-  if (error) {
-    authStatus(error.message);
-    return;
-  }
+    if (error) throw error;
 
-  if (data.session) {
-    showSignedIn(data.user);
-  } else {
-    authStatus("Account created. Check your email to confirm, then log in.");
+    if (data.session) {
+      showSignedIn(data.user);
+    } else {
+      authStatus("Account created. Check your email to confirm, then log in.");
+    }
+  } catch (error) {
+    authStatus(error.message || "Account creation failed.");
+  } finally {
+    setAuthButtonsDisabled(false);
   }
 }
 
 async function signIn() {
+  if (!supabaseClient) {
+    authStatus("Login service is unavailable. Refresh the page and try again.");
+    return;
+  }
 
   const email = document.getElementById("authEmail").value.trim();
   const password = document.getElementById("authPassword").value;
@@ -693,23 +694,28 @@ async function signIn() {
     return;
   }
 
+  setAuthButtonsDisabled(true);
   authStatus("Signing in...");
 
-  const { data, error } =
-    await supabaseClient.auth.signInWithPassword({
-      email,
-      password
-    });
+  try {
+    const { data, error } =
+      await supabaseClient.auth.signInWithPassword({
+        email,
+        password
+      });
 
-  if (error) {
-    authStatus(error.message);
-    return;
+    if (error) throw error;
+
+    showSignedIn(data.user);
+  } catch (error) {
+    authStatus(error.message || "Login failed.");
+  } finally {
+    setAuthButtonsDisabled(false);
   }
-
-  showSignedIn(data.user);
 }
 
 async function signOut() {
+  if (!supabaseClient) return;
 
   const { error } = await supabaseClient.auth.signOut();
 
@@ -723,7 +729,6 @@ async function signOut() {
 }
 
 function showSignedIn(user) {
-
   document.getElementById("authScreen").classList.add("hidden");
 
   document.getElementById("profileEmail").textContent =
@@ -731,25 +736,45 @@ function showSignedIn(user) {
 }
 
 async function checkSession() {
+  if (!supabaseClient) {
+    authStatus("Could not connect to the login service. Please refresh.");
+    return;
+  }
 
-  const { data } = await supabaseClient.auth.getSession();
+  try {
+    const { data, error } = await supabaseClient.auth.getSession();
 
-  if (data.session) {
-    showSignedIn(data.session.user);
+    if (error) throw error;
+
+    if (data.session) {
+      showSignedIn(data.session.user);
+    }
+  } catch (error) {
+    authStatus("Session check failed: " + error.message);
   }
 }
 
-supabaseClient.auth.onAuthStateChange((_event, session) => {
+if (supabaseClient) {
+  supabaseClient.auth.onAuthStateChange((_event, session) => {
+    if (session) {
+      showSignedIn(session.user);
+    }
+  });
 
-  if (session) {
-    showSignedIn(session.user);
-  }
-
-});
-
-checkSession();
+  checkSession();
+}
 
 /* CHAT HELPERS */
+
+function newChat() {
+  messages.innerHTML = "";
+  promptBox.value = "";
+  clearAttachment();
+
+  closeImageStudio();
+
+  promptBox.focus();
+}
 
 function suggest(text) {
   promptBox.value = text;
@@ -757,7 +782,6 @@ function suggest(text) {
 }
 
 function addMessage(text, type) {
-
   const div = document.createElement("div");
 
   div.className = "message " + type;
@@ -776,7 +800,6 @@ function addMessage(text, type) {
 /* CAMERA AND GALLERY */
 
 function clearAttachment() {
-
   selectedPicture = null;
 
   if (selectedPictureUrl) {
@@ -791,7 +814,6 @@ function clearAttachment() {
 }
 
 pictureInput.addEventListener("change", () => {
-
   const file = pictureInput.files?.[0];
 
   if (!file) return;
@@ -817,13 +839,11 @@ pictureInput.addEventListener("change", () => {
     selectedPictureUrl;
 
   document.getElementById("attachmentArea").classList.remove("hidden");
-
 });
 
 /* SEND MESSAGE AND PICTURE TO GEMINI */
 
 async function sendMessage() {
-
   const text = promptBox.value.trim();
   const provider = modelSelect.value;
 
@@ -845,7 +865,6 @@ async function sendMessage() {
   );
 
   if (selectedPictureUrl) {
-
     const img = document.createElement("img");
 
     img.src = selectedPictureUrl;
@@ -862,17 +881,13 @@ async function sendMessage() {
   sendButton.disabled = true;
 
   const reply = addMessage("", "assistant");
-
   let answer = "";
 
   try {
-
     let image = null;
 
     if (file) {
-
       const base64 = await new Promise((resolve, reject) => {
-
         const reader = new FileReader();
 
         reader.onload = () => {
@@ -884,7 +899,6 @@ async function sendMessage() {
         };
 
         reader.readAsDataURL(file);
-
       });
 
       image = {
@@ -894,23 +908,18 @@ async function sendMessage() {
     }
 
     const response = await fetch("/api/chat", {
-
       method: "POST",
-
       headers: {
         "Content-Type": "application/json"
       },
-
       body: JSON.stringify({
         message: text,
         provider,
         image
       })
-
     });
 
     if (!response.ok) {
-
       let message = "AI request failed.";
 
       try {
@@ -931,7 +940,6 @@ async function sendMessage() {
     let buffer = "";
 
     function parse(event) {
-
       const line = event
         .split(/\r?\n/)
         .find(item => item.startsWith("data:"));
@@ -949,25 +957,19 @@ async function sendMessage() {
       }
 
       if (data.text) {
-
         answer += data.text;
         reply.textContent = answer;
-
       }
     }
 
     while (true) {
-
       const { value, done } = await reader.read();
 
       if (done) break;
 
-      buffer += decoder.decode(value, {
-        stream: true
-      });
+      buffer += decoder.decode(value, { stream: true });
 
       const events = buffer.split(/\r?\n\r?\n/);
-
       buffer = events.pop() || "";
 
       for (const event of events) {
@@ -984,105 +986,20 @@ async function sendMessage() {
     if (!answer) {
       reply.textContent = "No response received.";
     }
-
   } catch (error) {
-
     reply.textContent = "Error: " + error.message;
-
   } finally {
-
     sendButton.disabled = false;
     promptBox.focus();
-
   }
 }
 
 /* AI IMAGE STUDIO */
 
 function openImageStudio() {
-
   document.getElementById("hero").style.display = "none";
   document.getElementById("cards").style.display = "none";
   messages.style.display = "none";
 
   document.querySelector(".composer").style.display = "none";
-
-  document.getElementById("imageStudio").style.display = "block";
-}
-
-function closeImageStudio() {
-
-  document.getElementById("imageStudio").style.display = "none";
-
-  document.getElementById("hero").style.display = "block";
-  document.getElementById("cards").style.display = "grid";
-
-  messages.style.display = "flex";
-
-  document.querySelector(".composer").style.display = "block";
-}
-
-async function generateImage() {
-
-  const prompt =
-    document.getElementById("imagePrompt").value.trim();
-
-  const button =
-    document.getElementById("generateImageButton");
-
-  const status =
-    document.getElementById("imageStatus");
-
-  if (!prompt) {
-    status.textContent = "Describe the image first.";
-    return;
-  }
-
-  button.disabled = true;
-
-  status.textContent =
-    "Generating image... This may use paid API credits.";
-
-  document.getElementById("imageResult").classList.add("hidden");
-
-  try {
-
-    const response = await fetch("/api/images", {
-
-      method: "POST",
-
-      headers: {
-        "Content-Type": "application/json"
-      },
-
-      body: JSON.stringify({ prompt })
-
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.error || "Image generation failed.");
-    }
-
-    if (!data.image) {
-      throw new Error("No image was returned.");
-    }
-
-    const mime = data.mimeType || "image/png";
-
-    const url = "data:" + mime + ";base64," + data.image;
-
-    const image = document.getElementById("generatedImage");
-    const link = document.getElementById("downloadImage");
-
-    image.src = url;
-    image.style.display = "block";
-
-    link.href = url;
-
-    link.download =
-      "nextgen-ai-image." +
-      (mime.includes("jpeg") ? "jpg" : "png");
-
-    document.getElementById("imageRes
+  document.getElementById("imageStudio").style.display = 
